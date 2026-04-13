@@ -1,0 +1,274 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, User, Lock, Eye, EyeOff, CheckCircle, AlertCircle, UserPlus } from 'lucide-react';
+
+export interface AppUser {
+  id: string;
+  username: string;
+  password: string;
+  role: 'مسؤول' | 'عضو';
+  avatar: string;
+  joinedAt: string;
+}
+
+interface LoginModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  users: AppUser[];
+  setUsers: (u: AppUser[]) => void;
+  onLogin: (user: AppUser) => void;
+  isAdmin: boolean;
+}
+
+const avatarOptions = ['👑', '🌟', '⚡', '🔥', '💎', '🎯', '🚀', '🎮', '🎨', '🎤', '📸', '✨', '🦖', '🐺', '🦊', '🐉'];
+
+export default function LoginModal({ isOpen, onClose, users, setUsers, onLogin, isAdmin }: LoginModalProps) {
+  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+  const [regForm, setRegForm] = useState({ username: '', password: '', confirm: '', avatar: '🌟' });
+
+  const handleClose = () => {
+    onClose();
+    setError('');
+    setSuccess('');
+    setLoginForm({ username: '', password: '' });
+    setRegForm({ username: '', password: '', confirm: '', avatar: '🌟' });
+    setShowPass(false);
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const found = users.find(
+      u => u.username.toLowerCase() === loginForm.username.toLowerCase() && u.password === loginForm.password
+    );
+    if (!found) {
+      setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+      return;
+    }
+    setSuccess('مرحباً ' + found.username + '!');
+    setTimeout(() => {
+      onLogin(found);
+      handleClose();
+    }, 700);
+  };
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!regForm.username.trim() || !regForm.password) {
+      setError('يرجى ملء جميع الحقول');
+      return;
+    }
+    if (regForm.password !== regForm.confirm) {
+      setError('كلمتا المرور غير متطابقتين');
+      return;
+    }
+    if (regForm.password.length < 4) {
+      setError('كلمة المرور يجب أن تكون 4 أحرف على الأقل');
+      return;
+    }
+    const exists = users.find(u => u.username.toLowerCase() === regForm.username.toLowerCase());
+    if (exists) {
+      setError('اسم المستخدم موجود مسبقاً');
+      return;
+    }
+    const newUser: AppUser = {
+      id: Date.now().toString(),
+      username: regForm.username.trim(),
+      password: regForm.password,
+      role: 'عضو',
+      avatar: regForm.avatar,
+      joinedAt: new Date().toLocaleDateString('ar-SA'),
+    };
+    setUsers([...users, newUser]);
+    setSuccess('تم إنشاء الحساب بنجاح!');
+    setTimeout(() => {
+      onLogin(newUser);
+      handleClose();
+    }, 700);
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={handleClose}
+        >
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+            className="bg-[#111] border border-[#2a2a2a] rounded-2xl p-6 w-full max-w-sm"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#f97316]/10 border border-[#f97316]/30 flex items-center justify-center">
+                  <User size={16} className="text-[#f97316]" />
+                </div>
+                <h2 className="text-white font-bold text-lg">تسجيل الدخول</h2>
+              </div>
+              <button onClick={handleClose} className="text-[#555] hover:text-white transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex gap-1 bg-[#1a1a1a] rounded-xl p-1 mb-5">
+              <button
+                onClick={() => { setTab('login'); setError(''); setSuccess(''); }}
+                className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${
+                  tab === 'login' ? 'btn-orange' : 'text-[#666] hover:text-white'
+                }`}
+              >
+                دخول
+              </button>
+              <button
+                onClick={() => { setTab('register'); setError(''); setSuccess(''); }}
+                className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-1 justify-center ${
+                  tab === 'register' ? 'btn-orange' : 'text-[#666] hover:text-white'
+                }`}
+              >
+                <UserPlus size={13} /> تسجيل
+              </button>
+            </div>
+
+            {/* Login */}
+            {tab === 'login' && (
+              <form onSubmit={handleLogin} className="space-y-3">
+                <div className="relative">
+                  <User size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#555]" />
+                  <input
+                    className="input-field w-full pr-9 pl-4 py-3 rounded-xl text-sm"
+                    placeholder="اسم المستخدم"
+                    value={loginForm.username}
+                    onChange={e => setLoginForm(f => ({ ...f, username: e.target.value }))}
+                    autoComplete="off"
+                    autoFocus
+                  />
+                </div>
+                <div className="relative">
+                  <Lock size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#555]" />
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    className="input-field w-full pr-9 pl-9 py-3 rounded-xl text-sm"
+                    placeholder="كلمة المرور"
+                    value={loginForm.password}
+                    onChange={e => setLoginForm(f => ({ ...f, password: e.target.value }))}
+                    autoComplete="off"
+                  />
+                  <button type="button" onClick={() => setShowPass(s => !s)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#555] hover:text-[#f97316] transition-colors">
+                    {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+
+                {error && (
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                    className="text-red-400 text-xs flex items-center gap-1">
+                    <AlertCircle size={12} /> {error}
+                  </motion.p>
+                )}
+                {success && (
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                    className="text-green-400 text-xs flex items-center gap-1">
+                    <CheckCircle size={12} /> {success}
+                  </motion.p>
+                )}
+
+                <button type="submit" className="btn-orange w-full py-3 rounded-xl font-bold text-sm">
+                  دخول
+                </button>
+              </form>
+            )}
+
+            {/* Register */}
+            {tab === 'register' && (
+              <form onSubmit={handleRegister} className="space-y-3">
+                <div className="relative">
+                  <User size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#555]" />
+                  <input
+                    className="input-field w-full pr-9 pl-4 py-3 rounded-xl text-sm"
+                    placeholder="اسم المستخدم"
+                    value={regForm.username}
+                    onChange={e => setRegForm(f => ({ ...f, username: e.target.value }))}
+                    autoComplete="off"
+                    autoFocus
+                  />
+                </div>
+                <div className="relative">
+                  <Lock size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#555]" />
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    className="input-field w-full pr-9 pl-9 py-3 rounded-xl text-sm"
+                    placeholder="كلمة المرور (4 أحرف على الأقل)"
+                    value={regForm.password}
+                    onChange={e => setRegForm(f => ({ ...f, password: e.target.value }))}
+                    autoComplete="off"
+                  />
+                  <button type="button" onClick={() => setShowPass(s => !s)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#555] hover:text-[#f97316] transition-colors">
+                    {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+                <input
+                  type="password"
+                  className="input-field w-full px-4 py-3 rounded-xl text-sm"
+                  placeholder="تأكيد كلمة المرور"
+                  value={regForm.confirm}
+                  onChange={e => setRegForm(f => ({ ...f, confirm: e.target.value }))}
+                  autoComplete="off"
+                />
+
+                {/* Avatar picker */}
+                <div className="space-y-1">
+                  <p className="text-[#666] text-xs">اختر صورتك</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {avatarOptions.map(av => (
+                      <button key={av} type="button"
+                        onClick={() => setRegForm(f => ({ ...f, avatar: av }))}
+                        className={`text-lg p-1.5 rounded-lg transition-all ${
+                          regForm.avatar === av
+                            ? 'bg-[#f97316]/20 border border-[#f97316]'
+                            : 'border border-transparent hover:border-[#2a2a2a]'
+                        }`}>
+                        {av}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {error && (
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                    className="text-red-400 text-xs flex items-center gap-1">
+                    <AlertCircle size={12} /> {error}
+                  </motion.p>
+                )}
+                {success && (
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                    className="text-green-400 text-xs flex items-center gap-1">
+                    <CheckCircle size={12} /> {success}
+                  </motion.p>
+                )}
+
+                <button type="submit" className="btn-orange w-full py-3 rounded-xl font-bold text-sm">
+                  إنشاء الحساب
+                </button>
+              </form>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

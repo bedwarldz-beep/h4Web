@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Lock, CheckCircle, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { DEFAULT_ADMIN_CODE } from '../data';
+
+interface AdminModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export default function AdminModal({ isOpen, onClose, onSuccess }: AdminModalProps) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [show, setShow] = useState(false);
+
+  const handleClose = () => {
+    onClose();
+    setCode('');
+    setError(false);
+    setSuccess(false);
+    setShow(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (code === DEFAULT_ADMIN_CODE) {
+      setSuccess(true);
+      setError(false);
+      setTimeout(() => {
+        onSuccess();
+        handleClose();
+      }, 800);
+    } else {
+      setError(true);
+      setSuccess(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={handleClose}
+        >
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+            className="bg-[#111] border border-[#2a2a2a] rounded-2xl p-6 w-full max-w-sm"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#f97316]/10 border border-[#f97316]/30 flex items-center justify-center">
+                  <Lock size={16} className="text-[#f97316]" />
+                </div>
+                <h2 className="text-white font-bold text-lg">كود الإدارة</h2>
+              </div>
+              <button onClick={handleClose} className="text-[#555] hover:text-white transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="text-[#888] text-sm mb-4">أدخل الكود السري للوصول إلى لوحة التحكم.</p>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="relative">
+                <input
+                  type={show ? 'text' : 'password'}
+                  value={code}
+                  onChange={e => { setCode(e.target.value); setError(false); }}
+                  placeholder="••••••••"
+                  className="input-field w-full px-4 py-3 rounded-xl text-center text-xl font-bold"
+                  style={{ letterSpacing: show ? '0.15em' : '0.3em' }}
+                  autoFocus
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow(s => !s)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#555] hover:text-[#f97316] transition-colors"
+                  tabIndex={-1}
+                >
+                  {show ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+
+              {error && (
+                <motion.p initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}
+                  className="text-red-400 text-sm flex items-center gap-1 justify-center">
+                  <AlertCircle size={14} /> كود خاطئ، حاول مرة أخرى
+                </motion.p>
+              )}
+              {success && (
+                <motion.p initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}
+                  className="text-green-400 text-sm flex items-center gap-1 justify-center">
+                  <CheckCircle size={14} /> تم التحقق بنجاح!
+                </motion.p>
+              )}
+
+              <button type="submit" className="btn-orange w-full py-3 rounded-xl font-bold text-base">
+                دخول
+              </button>
+            </form>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

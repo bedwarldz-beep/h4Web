@@ -1,0 +1,49 @@
+import { useState, useEffect } from 'react';
+
+export interface DiscordUser {
+  id: string;
+  username: string;
+  discriminator: string;
+  avatar: string;
+  isMember: boolean;
+}
+
+export function useDiscordAuth() {
+  const [user, setUser] = useState<DiscordUser | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchSession = async () => {
+    try {
+      const res = await fetch('/api/discord/session');
+      const data = await res.json();
+      setUser(data.user ?? null);
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSession();
+
+    // Handle auth result from URL
+    const params = new URLSearchParams(window.location.search);
+    const auth = params.get('auth');
+    if (auth) {
+      // Clean URL
+      window.history.replaceState({}, '', window.location.pathname);
+      if (auth === 'success') fetchSession();
+    }
+  }, []);
+
+  const login = () => {
+    window.location.href = '/api/discord/login';
+  };
+
+  const logout = () => {
+    window.location.href = '/api/discord/logout';
+  };
+
+  return { user, loading, login, logout };
+}

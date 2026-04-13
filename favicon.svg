@@ -1,0 +1,7 @@
+export default function handler(req, res) {
+  res.setHeader('Set-Cookie', [
+    `discord_session=; HttpOnly; Path=/; Max-Age=0`,
+    `discord_state=; HttpOnly; Path=/; Max-Age=0`,
+  ]);
+  res.redirect('/?auth=logout');
+}

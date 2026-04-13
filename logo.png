@@ -1,0 +1,18 @@
+export default function handler(req, res) {
+  const sessionCookie = (req.headers.cookie || '')
+    .split(';')
+    .find(c => c.trim().startsWith('discord_session='))
+    ?.split('=')[1]?.trim();
+
+  if (!sessionCookie) {
+    return res.status(401).json({ user: null });
+  }
+
+  try {
+    const decoded = Buffer.from(sessionCookie, 'base64').toString('utf-8');
+    const user = JSON.parse(decoded);
+    return res.status(200).json({ user });
+  } catch {
+    return res.status(401).json({ user: null });
+  }
+}
